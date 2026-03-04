@@ -134,7 +134,10 @@ fn main() {
                                     Ok(0) | Err(_) => break,
                                     Ok(_) => {
                                         // Record latency in nanoseconds
-                                        batch_metrics.timer_record("request_latency", (c_inner.now() - start).as_nanos() as u64);
+                                        batch_metrics.timer_record(
+                                            "request_latency",
+                                            (c_inner.now() - start).as_nanos() as u64,
+                                        );
                                     }
                                 }
                             }
