@@ -1,5 +1,3 @@
-mod utils;
-
 use bytes::Bytes;
 use http_body_util::Full;
 use http_wire::WireEncodeAsync;
@@ -59,14 +57,13 @@ fn main() {
     let mut thread_handles = vec![];
     let mut tasks_spawned = 0;
 
-    for i in 0..num_threads {
+    for (core_index, core_id) in core_ids.into_iter().enumerate() {
         let b = Arc::clone(&barrier);
         let t = token.clone();
         let addr = Arc::clone(&target_addr);
         let c_thread = clock.clone();
-        let core_id = core_ids[i];
 
-        let tasks_on_thread = if i == num_threads - 1 {
+        let tasks_on_thread = if core_index == num_threads - 1 {
             total_connections - tasks_spawned
         } else {
             total_connections / num_threads
@@ -130,14 +127,17 @@ fn main() {
                                 let start = c_inner.now();
 
                                 // 1. ATTEMPT SYSCALL DIRECTLY
-                                if let Err(_) = stream.try_write(&raw_req) {
+                                if stream.try_write(&raw_req).is_err() {
                                     stream.write_all(&raw_req).await.ok();
                                 }
                                 match stream.read(&mut read_buf).await {
                                     Ok(0) | Err(_) => break,
                                     Ok(_) => {
                                         // Record latency in nanoseconds
-                                        batch_metrics.timer_record("request_latency", (c_inner.now() - start).as_nanos() as u64);
+                                        batch_metrics.timer_record(
+                                            "request_latency",
+                                            (c_inner.now() - start).as_nanos() as u64,
+                                        );
                                     }
                                 }
                             }
